@@ -4,7 +4,6 @@ import com.pardhavsai.ecommerce.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
@@ -27,7 +26,7 @@ public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
     @Bean UserDetailsService userDetailsService(UserRepository users){
         return email -> users.findByEmail(email)
-            .filter(u -> u.getPasswordHash()!=null && List.of("USER","ADMIN").contains(u.getRole()))
+            .filter(u -> u.getPasswordHash()!=null && ("USER".equals(u.getRole()) || "ADMIN".equals(u.getRole())))
             .map(u -> User.withUsername(u.getEmail()).password(u.getPasswordHash()).roles(u.getRole()).build())
             .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
     }
