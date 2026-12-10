@@ -12,9 +12,12 @@ public class OrderController {
     public OrderController(OrderService service){this.service=service;}
 
     @GetMapping public List<Order> getAll(){return service.findAll();}
+    @org.springframework.security.access.prepost.PreAuthorize("@ownership.order(authentication, #id)")
     @GetMapping("/{id}") public Order get(@PathVariable Long id){return service.findById(id);}
+    @org.springframework.security.access.prepost.PreAuthorize("@ownership.user(authentication, #userId)")
     @GetMapping("/user/{userId}") public List<Order> byUser(@PathVariable Long userId){return service.findByUser(userId);}
 
+    @org.springframework.security.access.prepost.PreAuthorize("@ownership.user(authentication, #userId)")
     @PostMapping("/checkout/{userId}")
     public Order checkout(@PathVariable Long userId){return service.createFromCart(userId);}
 
