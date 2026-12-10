@@ -106,6 +106,16 @@ mvn test
 
 ## Future Improvements
 - DTOs for API request/response models
-- Authentication and authorization
 - Pagination for product and order queries
 - Integration tests with a dedicated test database
+
+## Authentication (JWT)
+Before starting, set JWT_SECRET to a Base64-encoded random secret of at least 32 bytes (for example, generate with openssl rand -base64 32). Keep it outside Git. The application intentionally refuses to start without a valid secret.
+
+POST /api/auth/register with name, email and password (8–72 UTF-8 bytes). Registration always creates a USER. POST /api/auth/login with email and password returns accessToken, tokenType and expiresIn (3600 seconds). Send Authorization: Bearer <accessToken> on protected requests. Use HTTPS outside local development.
+
+Product GET requests are public. Product writes, user management, listing all orders and changing order status require ADMIN. Cart operations and checkout require ownership; individual orders can also be read by admins. Password hashes are excluded from JSON. Roles are looked up on each authenticated request.
+
+For local admin setup, register a new account normally, then have a trusted database administrator update that account's role to ADMIN in the users table. Never expose role assignment publicly. Existing users have no password hash or role and cannot log in until securely migrated; use a fresh development database or implement a verified password enrollment process. The legacy admin-only POST /api/users creates a non-login record; use registration for login-capable accounts. Back up existing data before schema updates.
+
+No refresh tokens, password reset, rate limiting or token revocation list are implemented. Rotate the signing secret if compromised.
