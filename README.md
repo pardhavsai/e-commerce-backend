@@ -104,17 +104,19 @@ Run the test suite with:
 mvn test
 ```
 
+The full integration suite uses a uniquely named in-memory H2 database in MySQL compatibility mode, a random test-only signing secret, real registration/login requests and signed Bearer tokens. It does not need a running MySQL server or your development database. Run just this suite with `mvn -Dtest=JwtDatabaseIntegrationTests test`. H2 does not replace a production MySQL compatibility test.
+
 ## Future Improvements
 - DTOs for API request/response models
 - Pagination for product and order queries
-- Integration tests with a dedicated test database
+- Run integration tests against a dedicated MySQL instance as well
 
 ## Authentication (JWT)
 Before starting, set JWT_SECRET to a Base64-encoded random secret of at least 32 bytes (for example, generate with openssl rand -base64 32). Keep it outside Git. The application intentionally refuses to start without a valid secret.
 
 POST /api/auth/register with name, email and password (8–72 UTF-8 bytes). Registration always creates a USER. POST /api/auth/login with email and password returns accessToken, tokenType and expiresIn (3600 seconds). Send Authorization: Bearer <accessToken> on protected requests. Use HTTPS outside local development.
 
-Product GET requests are public. Product writes, user management, listing all orders and changing order status require ADMIN. Cart operations and checkout require ownership; individual orders can also be read by admins. Password hashes are excluded from JSON. Roles are looked up on each authenticated request.
+Product GET requests are public. Product writes, user management, listing all orders and changing order status require ADMIN. Cart operations and checkout require ownership; individual orders can also be read by admins. Password hashes are excluded from JSON. Roles are looked up on each authenticated request using the immutable database user ID in the JWT subject; tokens without expiration, expired tokens, invalid signatures and untrusted issuers are rejected. Tokens issued before this change (email-based subjects) require re-login.
 
 For local admin setup, register a new account normally, then have a trusted database administrator update that account's role to ADMIN in the users table. Never expose role assignment publicly. Existing users have no password hash or role and cannot log in until securely migrated; use a fresh development database or implement a verified password enrollment process. The legacy admin-only POST /api/users creates a non-login record; use registration for login-capable accounts. Back up existing data before schema updates.
 
