@@ -16,6 +16,22 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String,Object>> denied(RuntimeException ex){
+        return response(HttpStatus.FORBIDDEN, "Access denied");
+    }
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<Map<String,Object>> unauthenticated(RuntimeException ex){
+        return response(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+    }
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String,Object>> status(org.springframework.web.server.ResponseStatusException ex){
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("status", ex.getStatusCode().value(), "message", ex.getReason()));
+    }
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String,Object>> conflict(RuntimeException ex){
+        return response(HttpStatus.CONFLICT, "Conflicting data");
+    }
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String,Object>> handleRuntime(RuntimeException ex){
         return response(HttpStatus.NOT_FOUND, ex.getMessage());
