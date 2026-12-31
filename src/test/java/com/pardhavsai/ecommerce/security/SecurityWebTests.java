@@ -44,6 +44,7 @@ class SecurityWebTests {
 
     private void customer(){
         User user=new User("Alice","alice@example.com");
+        try {var field=User.class.getDeclaredField("id");field.setAccessible(true);field.set(user,1L);} catch (ReflectiveOperationException ex){throw new IllegalStateException(ex);}
         user.setRole("USER");
         user.setPasswordHash(passwords.encode("password123"));
         when(users.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
