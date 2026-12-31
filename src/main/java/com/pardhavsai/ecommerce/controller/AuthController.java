@@ -48,7 +48,8 @@ public class AuthController {
         var auth=authentication.authenticate(new UsernamePasswordAuthenticationToken(
             request.email().trim().toLowerCase(Locale.ROOT),request.password()));
         Instant now=Instant.now();
-        var claims=JwtClaimsSet.builder().issuer("ecommerce-backend").subject(auth.getName())
+        var account=users.findByEmail(auth.getName()).orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        var claims=JwtClaimsSet.builder().issuer("ecommerce-backend").subject(account.getId().toString())
             .issuedAt(now).expiresAt(now.plusSeconds(3600)).build();
         var header=JwsHeader.with(MacAlgorithm.HS256).build();
         return new Token(jwt.encode(JwtEncoderParameters.from(header,claims)).getTokenValue(),"Bearer",3600);
