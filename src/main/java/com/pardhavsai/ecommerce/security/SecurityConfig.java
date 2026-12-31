@@ -4,6 +4,9 @@ import com.pardhavsai.ecommerce.repository.UserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
+import java.time.Instant;
+import java.util.Objects;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
@@ -43,25 +46,30 @@ public class SecurityConfig {
     @Bean JwtEncoder jwtEncoder(SecretKeySpec key){return new NimbusJwtEncoder(new ImmutableSecret<>(key));}
     @Bean JwtDecoder jwtDecoder(SecretKeySpec key){
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer("ecommerce-backend"));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+            JwtValidators.createDefaultWithIssuer("ecommerce-backend"),
+            new JwtClaimValidator<Instant>(JwtClaimNames.EXP, Objects::nonNull)));
         return decoder;
     }
-    @Bean SecurityFilterChain security(HttpSecurity http, UserDetailsService users) throws Exception {
+    @Bean SecurityFilterChain security(HttpSecurity http, UserRepository users) throws Exception {
         http.csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.POST,"/api/auth/register","/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET,"/api/products","/api/products/**").permitAll()
                 .requestMatchers("/api/products","/api/products/**","/api/users","/api/users/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET,"/api/orders").hasRole("ADMIN")
+                .requestMatchers("/api/orders").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH,"/api/orders/*/status").hasRole("ADMIN")
                 .requestMatchers("/api/carts/**","/api/orders/**").hasAnyRole("USER","ADMIN")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwt -> {
                 try {
-                    UserDetails user = users.loadUserByUsername(jwt.getSubject());
+                    var account = users.findById(Long.valueOf(jwt.getSubject()))
+                        .filter(u -> u.getPasswordHash()!=null && ("USER".equals(u.getRole()) || "ADMIN".equals(u.getRole())))
+                        .orElseThrow(() -> new UsernameNotFoundException("Invalid token"));
+                    UserDetails user = User.withUsername(account.getEmail()).password(account.getPasswordHash()).roles(account.getRole()).build();
                     return new JwtAuthenticationToken(jwt,user.getAuthorities(),user.getUsername());
-                } catch (UsernameNotFoundException ex) {
+                } catch (UsernameNotFoundException | IllegalArgumentException ex) {
                     throw new org.springframework.security.oauth2.core.OAuth2AuthenticationException("invalid_token");
                 }
             })));
