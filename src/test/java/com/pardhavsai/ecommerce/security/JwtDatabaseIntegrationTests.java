@@ -132,7 +132,7 @@ class JwtDatabaseIntegrationTests {
         assertThat(passwords.matches(PASSWORD, user.getPasswordHash())).isTrue();
         Jwt token = decoder.decode(a.token());
         assertThat(token.getSubject()).isEqualTo(Long.toString(a.id()));
-        assertThat(token.getIssuer().toString()).isEqualTo("ecommerce-backend");
+        assertThat(token.getClaimAsString(JwtClaimNames.ISS)).isEqualTo("ecommerce-backend");
         assertThat(token.getExpiresAt()).isAfter(Instant.now());
         mvc.perform(get("/api/carts/{id}/items", a.id()).header("Authorization", a.bearer()))
             .andExpect(status().isOk()).andExpect(content().json("[]"));
