@@ -19,8 +19,6 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -31,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 @WebMvcTest(controllers={AuthController.class, ProductController.class, CartController.class, OrderController.class, UserController.class})
-@Import({SecurityConfig.class,Ownership.class,SecurityWebTests.TestKeys.class})
+@Import({SecurityConfig.class,Ownership.class})
+@org.springframework.test.context.TestPropertySource(properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 class SecurityWebTests {
     @Autowired MockMvc mvc;
     @Autowired PasswordEncoder passwords;
@@ -43,9 +42,6 @@ class SecurityWebTests {
     @MockitoBean ProductService products;
     @MockitoBean UserService userService;
 
-    @TestConfiguration static class TestKeys {
-        @Bean SecretKeySpec jwtKey(){return new SecretKeySpec(new byte[32],"HmacSHA256");}
-    }
     private void customer(){
         User user=new User("Alice","alice@example.com");
         user.setRole("USER");
